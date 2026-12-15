@@ -20,6 +20,10 @@ if !exists("g:smartim_disable")
   let g:smartim_disable = 0
 endif
 
+if !exists("g:smartim_restore_on_exit")
+  let g:smartim_restore_on_exit = 0
+endif
+
 if !exists("g:smartim_debug")
   let g:smartim_debug = 0
 endif
@@ -51,6 +55,7 @@ function! Smartim_start_debug()
   call Smartim_debug_print('g:smartim_loaded = ' . g:smartim_loaded)
   call Smartim_debug_print('g:smartim_default = ' . g:smartim_default)
   call Smartim_debug_print('g:smartim_disable = ' . g:smartim_disable)
+  call Smartim_debug_print('g:smartim_restore_on_exit = ' . g:smartim_restore_on_exit)
   call Smartim_debug_print('g:smartim_debug = ' . g:smartim_debug)
   call Smartim_debug_print('s:imselect_path = ' . s:imselect_path)
 endfunction
@@ -93,10 +98,24 @@ function! s:Smartim_Run(cmd)
   endif
 endfunction
 
+" Whether to skip switching right now
+function! s:Smartim_Skip()
+  " g:smartim_disable may be unlet by users (see README), so use get()
+  if get(g:, 'smartim_disable', 0) == 1
+    return 1
+  endif
+  " Replaying a macro enters and leaves insert mode many times; switching
+  " input methods each time makes it very slow (#22)
+  if exists('*reg_executing') && reg_executing() != ''
+    return 1
+  endif
+  return 0
+endfunction
+
 function! Smartim_SelectDefault()
   call Smartim_debug_print('>>> Smartim_SelectDefault')
 
-  if g:smartim_disable == 1 
+  if s:Smartim_Skip()
     return
   endif
 
@@ -113,7 +132,7 @@ endfunction
 
 function! Smartim_SelectSaved()
   call Smartim_debug_print('>>> Smartim_SelectSaved')
-  if g:smartim_disable == 1 
+  if s:Smartim_Skip()
     return
   endif
   if exists("b:saved_im") && b:saved_im != g:smartim_default
@@ -125,9 +144,27 @@ function! Smartim_SelectSaved()
   endif
 endfunction
 
+" On exit, switch synchronously: an async job would be killed with Vim.
+" By default switch to g:smartim_default; with g:smartim_restore_on_exit = 1,
+" restore the input method last used in insert mode instead (#3).
+function! Smartim_OnExit()
+  call Smartim_debug_print('>>> Smartim_OnExit')
+  if get(g:, 'smartim_disable', 0) == 1
+    return
+  endif
+
+  let l:target = g:smartim_default
+  if g:smartim_restore_on_exit && exists('b:saved_im') && b:saved_im != ''
+    let l:target = b:saved_im
+  endif
+
+  silent call system(shellescape(s:imselect_path) . ' ' . shellescape(l:target))
+  call Smartim_debug_print('<<< Smartim_OnExit switched to ' . l:target . ', returned ' . v:shell_error)
+endfunction
+
 augroup smartim
   autocmd!
-  autocmd VimLeavePre * call Smartim_SelectDefault()
+  autocmd VimLeavePre * call Smartim_OnExit()
   autocmd InsertLeave * call Smartim_SelectDefault()
   autocmd InsertEnter * call Smartim_SelectSaved()
 augroup end

@@ -63,6 +63,18 @@ please add the following line to your `.vimrc`:
 Replace `<your_default_keyboard_id>` with the ID string of your input method (which can be get via `im-select`)
 
 
+## Can it restore my input method when I exit vim?
+
+By default SmartIM switches to the default keyboard when you exit vim. To switch back to the
+input method you last used in insert mode instead, add this to your `.vimrc`:
+
+`let g:smartim_restore_on_exit = 1`
+
+## Is it slow when replaying macros?
+
+No. SmartIM does not switch input methods while a macro is being replayed (requires Vim 8.1 or later, or a
+recent Neovim).
+
 ## Somehow I want to disable this plugin
 
 For example, some people reported that it is slow while editing with vim-multiple-cursors, to fix this, put this in .vimrc:
