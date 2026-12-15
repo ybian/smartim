@@ -69,10 +69,28 @@ function! s:Smartim_GetInputMethodHandler_Nvim(job_id, data, event) dict
 endfunction
 
 function! s:Smartim_RestoreDefaultIm(current)
-    silent let b:saved_im = a:current
-    silent call system(s:imselect_path . ' ' .g:smartim_default)
-    call Smartim_debug_print('b:saved_im = ' . b:saved_im)
-    call Smartim_debug_print('<<< Smartim_SelectDefault returned ' . v:shell_error)
+  let b:saved_im = substitute(a:current, '\_s\+$', '', '')
+  call Smartim_debug_print('b:saved_im = ' . b:saved_im)
+
+  " Already on the default input method: no need to call im-select again
+  if b:saved_im ==# g:smartim_default
+    call Smartim_debug_print('<<< Smartim_SelectDefault returned (already default)')
+    return
+  endif
+
+  call s:Smartim_Run([s:imselect_path, g:smartim_default])
+  call Smartim_debug_print('<<< Smartim_SelectDefault returned')
+endfunction
+
+" Run im-select without blocking the editor when async jobs are available
+function! s:Smartim_Run(cmd)
+  if has('job')
+    call job_start(a:cmd)
+  elseif has('nvim')
+    call jobstart(a:cmd)
+  else
+    silent call system(join(map(copy(a:cmd), 'shellescape(v:val)'), ' '))
+  endif
 endfunction
 
 function! Smartim_SelectDefault()
@@ -99,15 +117,9 @@ function! Smartim_SelectSaved()
     return
   endif
   if exists("b:saved_im") && b:saved_im != g:smartim_default
-    if has('job')
-      call job_start([s:imselect_path, b:saved_im])
-    elseif has('nvim')
-      call jobstart([s:imselect_path, b:saved_im])
-    else
-      silent call system(s:imselect_path . ' '. b:saved_im)
-    endif
+    call s:Smartim_Run([s:imselect_path, b:saved_im])
     call Smartim_debug_print('b:saved_im=' . b:saved_im.'')
-    call Smartim_debug_print('<<< Smartim_SelectSaved returned ' . v:shell_error)
+    call Smartim_debug_print('<<< Smartim_SelectSaved returned')
   else
     call Smartim_debug_print('<<< Smartim_SelectSaved returned')
   endif

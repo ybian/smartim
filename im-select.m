@@ -15,6 +15,17 @@ int main(int argc, const char * argv[]) {
 
     if (argc > 1) {
         NSString *imId = [NSString stringWithUTF8String:argv[1]];
+
+        // Nothing to do if the requested input method is already active
+        TISInputSourceRef current = TISCopyCurrentKeyboardInputSource();
+        NSString *currentId = (NSString *)(TISGetInputSourceProperty(current, kTISPropertyInputSourceID));
+        BOOL alreadySelected = [currentId isEqualToString:imId];
+        CFRelease(current);
+        if (alreadySelected) {
+            [pool release];
+            return 0;
+        }
+
         NSDictionary *filter = [NSDictionary dictionaryWithObject:imId forKey:(NSString *)kTISPropertyInputSourceID];
         CFArrayRef keyboards = TISCreateInputSourceList((CFDictionaryRef)filter, false);
         if (keyboards) {
