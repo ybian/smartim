@@ -1,8 +1,8 @@
 " =============================================================================
-" A plugin to make vim stand well with input methods (Mac only)
+" A plugin to make vim stand well with input methods (Mac; Windows via g:smartim_imselect_path)
 " Author:       Ying Bian <bianying@gmail.com>
-" Last Change:  2022-09-27
-" Version:      1.0.1
+" Last Change:  2026-12-15
+" Version:      1.1.0
 " Repository:   https://github.com/ybian/smartim
 " License:      MIT
 " =============================================================================
